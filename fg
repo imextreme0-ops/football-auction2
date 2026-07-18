@@ -1,0 +1,543 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>⚽</text></svg>">
+    <title>Champions League Auction & Lineup Builder</title>
+    <style>
+        body { 
+            font-family: 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; 
+            background: #0d1b2a; 
+            color: #e0e1dd; 
+            margin: 0; 
+            padding: 20px;
+            background-image: radial-gradient(circle at 50% 15%, #1b263b 0%, #0d1b2a 70%);
+        }
+        .container { max-width: 1200px; margin: 0 auto; }
+        h1 { 
+            text-align: center; 
+            color: #00b4d8; 
+            text-transform: uppercase; 
+            letter-spacing: 2px;
+            text-shadow: 0 0 15px rgba(0, 180, 216, 0.4);
+            margin-bottom: 30px;
+        }
+        h1 span { color: #39ff14; }
+        
+        .setup-section, .auction-section { 
+            background: #1b263b; 
+            padding: 25px; 
+            border-radius: 12px; 
+            box-shadow: 0 8px 24px rgba(0,0,0,0.5); 
+            margin-bottom: 25px;
+            border: 1px solid #415a77;
+        }
+        
+        label { display: block; margin-top: 15px; margin-bottom: 5px; color: #9ab0c7; font-weight: 600; }
+        
+        textarea, input, select { 
+            width: 100%; 
+            padding: 12px; 
+            margin-bottom: 10px; 
+            background: #0d1b2a;
+            border: 1px solid #415a77; 
+            border-radius: 6px; 
+            color: #fff;
+            box-sizing: border-box; 
+            font-size: 15px;
+        }
+        textarea:focus, input:focus, select:focus {
+            outline: none;
+            border-color: #00b4d8;
+            box-shadow: 0 0 8px rgba(0, 180, 216, 0.5);
+        }
+        
+        button { 
+            background: #39ff14; 
+            color: #0d1b2a; 
+            padding: 14px 20px; 
+            border: none; 
+            border-radius: 6px; 
+            cursor: pointer; 
+            font-size: 16px; 
+            width: 100%; 
+            font-weight: 800; 
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            transition: all 0.2s ease;
+            box-shadow: 0 4px 12px rgba(57, 255, 20, 0.3);
+        }
+        button:hover { 
+            background: #2ce20f; 
+            box-shadow: 0 4px 20px rgba(57, 255, 20, 0.6);
+            transform: translateY(-1px);
+        }
+        
+        .flex-container { display: flex; gap: 25px; margin-top: 25px; flex-wrap: wrap; }
+        .box { 
+            flex: 1; 
+            min-width: 300px;
+            background: #152238; 
+            padding: 20px; 
+            border-radius: 10px; 
+            box-shadow: 0 4px 12px rgba(0,0,0,0.3);
+            border: 1px solid #2e435e;
+        }
+        .box h3 { color: #00b4d8; margin-top: 0; border-bottom: 2px solid #2e435e; padding-bottom: 10px; }
+        
+        .player-card { 
+            text-align: center; 
+            padding: 25px 20px; 
+            background: linear-gradient(135deg, #1f4068 0%, #162447 100%);
+            border-radius: 10px; 
+            border: 2px solid #00b4d8; 
+            min-height: 60px; 
+            margin: 20px 0; 
+            color: #fff; 
+            box-shadow: 0 0 20px rgba(0, 180, 216, 0.2);
+        }
+        .player-card .name { font-size: 32px; font-weight: 800; text-transform: uppercase; letter-spacing: 1px; }
+        .player-card .stats { font-size: 16px; color: #a2a8d3; margin-top: 8px; }
+        .player-card .base-price { font-size: 20px; color: #39ff14; font-weight: bold; margin-top: 5px; }
+        
+        .hidden { display: none; }
+        
+        table { width: 100%; border-collapse: collapse; margin-top: 10px; }
+        th, td { padding: 12px 15px; text-align: left; }
+        th { background-color: #0d1b2a; color: #00b4d8; font-weight: 700; text-transform: uppercase; font-size: 13px; letter-spacing: 0.5px;}
+        tr { border-bottom: 1px solid #2e435e; }
+        
+        .budget-badge { background: rgba(57, 255, 20, 0.1); color: #39ff14; padding: 4px 8px; border-radius: 4px; font-family: monospace; font-weight: bold; }
+        .rating-badge { background: #00b4d8; color: #0d1b2a; padding: 4px 8px; border-radius: 4px; font-weight: bold; }
+        .pool-badge { background: #39ff14; color: #0d1b2a; padding: 2px 8px; border-radius: 20px; font-size: 14px; font-weight: bold; float: right; }
+        
+        ul#remaining-players-list { max-height: 200px; overflow-y: auto; padding-left: 0; list-style: none; }
+        ul#remaining-players-list li { padding: 8px 12px; background: #0d1b2a; margin-bottom: 6px; border-radius: 4px; border-left: 3px solid #00b4d8; font-size: 14px; display: flex; justify-content: space-between; }
+        
+        /* --- FOOTBALL PITCH TACTICAL BOARD --- */
+        .pitch-container { background: #152238; border: 1px solid #2e435e; border-radius: 12px; padding: 20px; margin-top: 25px; }
+        .pitch-controls { display: flex; gap: 15px; margin-bottom: 15px; align-items: flex-end; flex-wrap: wrap; }
+        .pitch-controls > div { flex: 1; min-width: 120px; }
+        .pitch-controls select, .pitch-controls button { margin-bottom: 0; padding: 10px; font-size: 14px; }
+        
+        .pitch { 
+            position: relative; 
+            width: 100%; 
+            max-width: 550px; 
+            height: 650px; 
+            background: #1e3d2f; 
+            margin: 0 auto; 
+            border: 4px solid rgba(255,255,255,0.4); 
+            border-radius: 8px; 
+            box-shadow: inset 0 0 60px rgba(0,0,0,0.6), 0 10px 30px rgba(0,0,0,0.5);
+            background-image: linear-gradient(to bottom, rgba(255,255,255,0.05) 50%, transparent 50%), linear-gradient(rgba(255,255,255,0.03) 1px, transparent 1px);
+            background-size: 100% 40px, 100% 20px;
+        }
+        .pitch::before { content: ''; position: absolute; top: 50%; left: 0; right: 0; height: 2px; background: rgba(255,255,255,0.4); }
+        .pitch-center-circle { position: absolute; top: 50%; left: 50%; width: 100px; height: 100px; border: 2px solid rgba(255,255,255,0.4); border-radius: 50%; transform: translate(-50%, -50%); }
+        .pitch-penalty-top { position: absolute; top: 0; left: 50%; width: 220px; height: 90px; border: 2px solid rgba(255,255,255,0.4); border-top: none; transform: translateX(-50%); }
+        .pitch-penalty-bottom { position: absolute; bottom: 0; left: 50%; width: 220px; height: 90px; border: 2px solid rgba(255,255,255,0.4); border-bottom: none; transform: translateX(-50%); }
+        
+        .pitch-player-slot { 
+            position: absolute; 
+            width: 85px; 
+            text-align: center; 
+            transform: translate(-50%, -50%); 
+            transition: all 0.3s ease;
+        }
+        .slot-circle { 
+            width: 45px; height: 45px; background: rgba(13, 27, 42, 0.9); border: 2px solid #39ff14; border-radius: 50%; margin: 0 auto; 
+            display: flex; align-items: center; justify-content: center; color: #fff; font-weight: bold; font-size: 11px; cursor: pointer;
+            box-shadow: 0 4px 8px rgba(0,0,0,0.4); transition: transform 0.2s;
+        }
+        .slot-circle:hover, .slot-circle.selected-slot { transform: scale(1.15); background: #00b4d8; border-color: #fff; color: #0d1b2a; }
+        .slot-label { font-size: 11px; margin-top: 4px; background: rgba(0,0,0,0.75); padding: 2px 4px; border-radius: 3px; max-width: 85px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 600; display: block; color: #fff;}
+        .role-title { font-size: 9px; color: #00b4d8; text-transform: uppercase; font-weight: bold; display: block; }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <h1>⚽ Football Transfer <span>Auction & Lineups</span></h1>
+
+    <!-- STEP 1: SETUP -->
+    <div id="setup-screen" class="setup-section">
+        <h2 style="color: #00b4d8; margin-top: 0;">📋 Market Setup</h2>
+        <label>1. Transfer Target Pool (Format: Name, Rating 1-100):</label>
+        <textarea id="player-pool-input" rows="6"></textarea>
+
+        <label>2. Club Names (Separated by commas):</label>
+        <input type="text" id="team-names-input" placeholder="Manchester Blues, Madrid Blancos, FC Bayern">
+
+        <label>3. Club Transfer Budget ($M):</label>
+        <input type="number" id="starting-budget" value="500">
+
+        <button onclick="startAuction()" style="margin-top: 15px;">Open Transfer Window 🚀</button>
+    </div>
+
+    <!-- STEP 2: AUCTION BOARD & TACTICAL FIELD -->
+    <div id="auction-screen" class="auction-section hidden">
+        <div class="player-card" id="current-player-card">
+            <div class="name" id="current-player-name">Waiting for scouts...</div>
+            <div class="stats" id="current-player-performance"></div>
+            <div class="base-price" id="current-player-base"></div>
+        </div>
+        <button id="draw-btn" onclick="drawPlayer()" style="background: #00b4d8; color: #0d1b2a; box-shadow: 0 4px 12px rgba(0, 180, 216, 0.3);">🎲 Scout Next Player</button>
+
+        <!-- Bidding Action Form -->
+        <div id="bid-action-form" class="hidden" style="margin-top: 25px; padding: 20px; background: #152238; border-radius: 8px; border: 1px solid #2e435e;">
+            <h3 style="color: #39ff14; margin-top:0;">🔨 Finalize Deal</h3>
+            <div style="display: flex; gap: 15px; align-items: flex-end; flex-wrap: wrap;">
+                <div style="flex: 1; min-width: 200px;">
+                    <label>Signing Club:</label>
+                    <select id="winning-team-select" onchange="setTimeout(renderPitch, 0)"></select>
+                </div>
+                <div style="flex: 1; min-width: 200px;">
+                    <label>Final Transfer Fee ($M):</label>
+                    <input type="number" id="winning-bid" min="0" value="0">
+                </div>
+                <div style="flex: 1; min-width: 200px;">
+                    <button onclick="sellPlayer()">Confirm Sign✍️</button>
+                </div>
+            </div>
+        </div>
+
+        <!-- Main Workspace Dashboard Grid -->
+        <div class="flex-container">
+            <div style="flex: 1.3; min-width: 350px;">
+                <div class="box">
+                    <h3>🏆 Club Standings & Stats</h3>
+                    <table id="teams-table">
+                        <thead>
+                            <tr><th>Club</th><th>Budget Left</th><th>Rating</th><th>Squad Size</th></tr>
+                        </thead>
+                        <tbody></tbody>
+                    </table>
+                </div>
+                
+                <div class="box" style="margin-top:20px;">
+                    <h3>📋 Remaining Targets <span class="pool-badge" id="pool-count">0</span></h3>
+                    <ul id="remaining-players-list"></ul>
+                </div>
+            </div>
+
+            <!-- INTERACTIVE LINEUP BUILDER PANEL -->
+            <div style="flex: 1.2; min-width: 350px;">
+                <div class="pitch-container">
+                    <h3>📋 Tactical Lineup Builder</h3>
+                    
+                    <div class="pitch-controls">
+                        <div>
+                            <label style="margin-top:0;">View Club:</label>
+                            <select id="pitch-team-select" onchange="renderPitch()"></select>
+                        </div>
+                        <div>
+                            <label style="margin-top:0;">Formation:</label>
+                            <select id="pitch-formation-select" onchange="renderPitch()">
+                                <option value="433">4-3-3</option>
+                                <option value="442">4-4-2</option>
+                                <option value="352">3-5-2</option>
+                                <option value="343">3-4-3</option>
+                            </select>
+                        </div>
+                    </div>
+
+                    <!-- Dropdown Dynamic Quick Selector Box -->
+                    <div id="quick-assign-panel" class="hidden" style="background:#0d1b2a; padding:12px; margin-bottom:15px; border-radius:6px; border: 1px solid #00b4d8;">
+                        <span style="font-size:12px; font-weight:bold; color:#00b4d8; display:block; margin-bottom:5px;">
+                            Assigning Position: <span id="selected-pos-title" style="color:#39ff14;">-</span>
+                        </span>
+                        <div style="display:flex; gap:10px;">
+                            <select id="pitch-player-dropdown" style="margin-bottom:0; flex:2;"></select>
+                            <button onclick="confirmQuickAssign()" style="flex:1; padding:0 10px; font-size:13px;">Deploy</button>
+                        </div>
+                    </div>
+
+                    <!-- The Football Pitch Graphic Canvas -->
+                    <div class="pitch" id="football-pitch">
+                        <div class="pitch-center-circle"></div>
+                        <div class="pitch-penalty-top"></div>
+                        <div class="pitch-penalty-bottom"></div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+    const defaultPool = `Erling Haaland, 92\nKylian Mbappé, 91\nVinicius Jr, 90\nJude Bellingham, 90\nRodri, 91\nKevin De Bruyne, 90\nHarry Kane, 90\nMohamed Salah, 89\nBukayo Saka, 88\nAntoine Griezmann, 88\nMartin Ødegaard, 87\nLautaro Martínez, 87\nPhil Foden, 87\nBruno Fernandes, 87\nBernardo Silva, 86\nJamal Musiala, 86\nFlorian Wirtz, 86\nLamine Yamal, 86\nDeclan Rice, 85\nRafael Leão, 85\nHeung-min Son, 85\nRobert Lewandowski, 85\nAlisson Becker, 85\nCole Palmer, 87\nFederico Valverde, 86\nWilliam Saliba, 85\nVirgil van Dijk, 85\nRúben Dias, 85\nThibaut Courtois, 85\nEderson, 84\nTrent Alexander-Arnold, 84\nLuka Modrić, 84\nTheo Hernández, 84\nVictor Osimhen, 84\nRodrigo De Paul, 83\nNicolò Barella, 84\nMike Maignan, 83\nAchraf Hakimi, 83\nMarcus Rashford, 81\nDarwin Núñez, 81\nKai Havertz, 83\nGabriel Magalhães, 83\nMarc-André ter Stegen, 83\nAlexander Isak, 83\nOusmane Dembélé, 83\nLeroy Sané, 83\nBruno Guimarães, 83\nJules Koundé, 82\nCristian Romero, 83\nJohn Stones, 82\nEmi Martínez, 83\nAlexis Mac Allister, 83\nKhvicha Kvaratskhelia, 83\nLuis Díaz, 83\nAurélien Tchouaméni, 83\nEduardo Camavinga, 83\nJoão Palhinha, 82\nAlfonso Davies, 82\nJeremie Frimpong, 83\nDominik Szoboszlai, 82\nMoussa Diaby, 81\nDušan Vlahović, 82\nJulian Alvarez, 83\nRaphinha, 82\nGabriel Martinelli, 82\nChristopher Nkunku, 82\nJames Maddison, 82\nDouglas Luiz, 82\nEnzo Fernández, 81\nPedro Porro, 81\nGianluigi Donnarumma, 83\nAlessandro Bastoni, 83\nGavi, 82\nPedri, 83\nNico Williams, 84\nWarren Zaïre-Emery, 82\nÁlvaro Morata, 80\nAlejandro Grimaldo, 83\nJosko Gvardiol, 83\nManuel Akanji, 82\nDayot Upamecano, 81\nKim Min-jae, 82\nMarquinhos, 82\nÉder Militão, 82\nRonald Araújo, 82\nKieran Trippier, 80\nKyle Walker, 81\nJan Oblak, 82\nYann Sommer, 81\nKobbie Mainoo, 81\nAlejandro Garnacho, 81\nAnthony Gordon, 81\nOllie Watkins, 82\nViktor Gyökeres, 84\nSerhou Guirassy, 81\nLois Openda, 81\nXavi Simons, 83\nVictor Boniface, 81\nKasper Schmeichel, 78\nJordan Pickford, 80\nChristian Eriksen, 79\nRaheem Sterling, 79\nCasemiro, 79\nNeymar Jr, 82`;
+    
+    document.getElementById('player-pool-input').value = defaultPool;
+
+    let players = [];
+    let teams = {};
+    let currentPlayer = null;
+    let selectedSlotIndex = null;
+
+    const formations = {
+        "433": [
+            { pos: "GK", x: 50, y: 92 },
+            { pos: "LB", x: 15, y: 72 }, { pos: "CB", x: 38, y: 76 }, { pos: "CB", x: 62, y: 76 }, { pos: "RB", x: 85, y: 72 },
+            { pos: "CM", x: 25, y: 48 }, { pos: "CDM", x: 50, y: 56 }, { pos: "CM", x: 75, y: 48 },
+            { pos: "LW", x: 20, y: 20 }, { pos: "ST", x: 50, y: 15 }, { pos: "RW", x: 80, y: 20 }
+        ],
+        "442": [
+            { pos: "GK", x: 50, y: 92 },
+            { pos: "LB", x: 15, y: 72 }, { pos: "CB", x: 38, y: 76 }, { pos: "CB", x: 62, y: 76 }, { pos: "RB", x: 85, y: 72 },
+            { pos: "LM", x: 15, y: 45 }, { pos: "CM", x: 38, y: 48 }, { pos: "CM", x: 62, y: 48 }, { pos: "RM", x: 85, y: 45 },
+            { pos: "ST", x: 35, y: 18 }, { pos: "ST", x: 65, y: 18 }
+        ],
+        "352": [
+            { pos: "GK", x: 50, y: 92 },
+            { pos: "CB", x: 25, y: 75 }, { pos: "CB", x: 50, y: 78 }, { pos: "CB", x: 75, y: 75 },
+            { pos: "LWB", x: 15, y: 48 }, { pos: "CDM", x: 38, y: 55 }, { pos: "CDM", x: 62, y: 55 }, { pos: "RWB", x: 85, y: 48 },
+            { pos: "CAM", x: 50, y: 35 },
+            { pos: "ST", x: 35, y: 18 }, { pos: "ST", x: 65, y: 18 }
+        ],
+        "343": [
+            { pos: "GK", x: 50, y: 92 },
+            { pos: "CB", x: 25, y: 75 }, { pos: "CB", x: 50, y: 78 }, { pos: "CB", x: 75, y: 75 },
+            { pos: "LM", x: 15, y: 48 }, { pos: "CM", x: 38, y: 50 }, { pos: "CM", x: 62, y: 50 }, { pos: "RM", x: 85, y: 48 },
+            { pos: "LW", x: 20, y: 20 }, { pos: "ST", x: 50, y: 15 }, { pos: "RW", x: 80, y: 20 }
+        ]
+    };
+
+    function calculateBasePrice(rating) {
+        if (rating >= 90) return 100;
+        if (rating >= 85) return 70;
+        if (rating >= 80) return 45;
+        return 20; 
+    }
+
+    function startAuction() {
+        const playerInput = document.getElementById('player-pool-input').value.trim();
+        const teamInput = document.getElementById('team-names-input').value.trim();
+        const budgetInput = parseFloat(document.getElementById('starting-budget').value);
+
+        if (!playerInput || !teamInput || isNaN(budgetInput)) {
+            alert("Please complete setup inputs.");
+            return;
+        }
+
+        const lines = playerInput.split('\n').map(p => p.trim()).filter(p => p !== "");
+        players = [];
+        lines.forEach(line => {
+            const parts = line.split(',');
+            const name = parts[0].trim();
+            const rating = parts[1] ? parseInt(parts[1].trim(), 10) : 75;
+            players.push({ name, rating, basePrice: calculateBasePrice(rating) });
+        });
+
+        const teamNames = teamInput.split(',').map(t => t.trim()).filter(t => t !== "");
+        if (players.length === 0 || teamNames.length === 0) {
+            alert("Ensure you entered valid entries.");
+            return;
+        }
+
+        teams = {};
+        teamNames.forEach(name => {
+            teams[name] = { budget: budgetInput, roster: [], slots: {} };
+        });
+
+        document.getElementById('setup-screen').classList.add('hidden');
+        document.getElementById('auction-screen').classList.remove('hidden');
+
+        populateDropdowns();
+        updateUI();
+        renderPitch();
+    }
+
+    function drawPlayer() {
+        if (players.length === 0) {
+            document.getElementById('current-player-name').innerHTML = "🏆 Transfer Window Closed!";
+            document.getElementById('current-player-performance').innerText = "";
+            document.getElementById('current-player-base').innerText = "";
+            document.getElementById('bid-action-form').classList.add('hidden');
+            return;
+        }
+        const randomIndex = Math.floor(Math.random() * players.length);
+        currentPlayer = players.splice(randomIndex, 1)[0];
+
+        document.getElementById('current-player-name').innerText = `🏃‍♂️ ${currentPlayer.name}`;
+        document.getElementById('current-player-performance').innerText = `Rating: ${currentPlayer.rating}/100`;
+        document.getElementById('current-player-base').innerText = `Base Value: $${currentPlayer.basePrice}M`;
+        
+        document.getElementById('bid-action-form').classList.remove('hidden');
+        document.getElementById('winning-bid').value = currentPlayer.basePrice;
+        document.getElementById('winning-bid').min = currentPlayer.basePrice;
+    }
+
+    function sellPlayer() {
+        const teamSelect = document.getElementById('winning-team-select');
+        const selectedTeam = teamSelect.value;
+        const bidAmount = parseFloat(document.getElementById('winning-bid').value);
+
+        if (!selectedTeam) return;
+        if (isNaN(bidAmount) || bidAmount < currentPlayer.basePrice) {
+            alert(`Must match or exceed $${currentPlayer.basePrice}M.`);
+            return;
+        }
+        if (teams[selectedTeam].budget < bidAmount) {
+            alert(`Insufficient Funds!`);
+            return;
+        }
+
+        teams[selectedTeam].budget -= bidAmount;
+        teams[selectedTeam].roster.push({ name: currentPlayer.name, rating: currentPlayer.rating });
+
+        currentPlayer = null;
+        document.getElementById('current-player-name').innerText = 'Deal Sealed! Draw next target.';
+        document.getElementById('current-player-performance').innerText = "";
+        document.getElementById('current-player-base').innerText = "";
+        document.getElementById('bid-action-form').classList.add('hidden');
+
+        updateUI();
+        renderPitch();
+    }
+
+    function calculateTeamRating(teamObj) {
+        if (teamObj.roster.length === 0) return 0;
+        let sorted = [...teamObj.roster].sort((a, b) => b.rating - a.rating);
+        let topPlayers = sorted.slice(0, 11);
+        let sum = topPlayers.reduce((acc, p) => acc + p.rating, 0);
+        return Math.round(sum / topPlayers.length);
+    }
+
+    function populateDropdowns() {
+        const winSelect = document.getElementById('winning-team-select');
+        const pitchSelect = document.getElementById('pitch-team-select');
+        winSelect.innerHTML = '';
+        pitchSelect.innerHTML = '';
+        
+        Object.keys(teams).forEach(team => {
+            let opt1 = document.createElement('option');
+            opt1.value = team; opt1.innerHTML = team;
+            winSelect.appendChild(opt1);
+            
+            let opt2 = document.createElement('option');
+            opt2.value = team; opt2.innerHTML = team;
+            pitchSelect.appendChild(opt2);
+        });
+    }
+
+    function updateUI() {
+        document.getElementById('pool-count').innerText = players.length;
+        const list = document.getElementById('remaining-players-list');
+        list.innerHTML = '';
+        players.forEach(p => {
+            let li = document.createElement('li');
+            li.innerHTML = `<span>${p.name}</span> <span style='color:#9ab0c7'>OVR ${p.rating}</span>`;
+            list.appendChild(li);
+        });
+
+        const tbody = document.querySelector('#teams-table tbody');
+        tbody.innerHTML = '';
+        Object.keys(teams).forEach(name => {
+            let trOvr = calculateTeamRating(teams[name]);
+            let row = `<tr>
+                <td><b>${name}</b></td>
+                <td><span class="budget-badge">$${teams[name].budget}M</span></td>
+                <td><span class="rating-badge">${trOvr > 0 ? trOvr : '--'}</span></td>
+                <td>${teams[name].roster.length} Players</td>
+            </tr>`;
+            tbody.innerHTML += row;
+        });
+    }
+
+    function renderPitch() {
+        const pitch = document.getElementById('football-pitch');
+        const markers = pitch.querySelectorAll('.pitch-center-circle, .pitch-penalty-top, .pitch-penalty-bottom');
+        pitch.innerHTML = '';
+        markers.forEach(m => pitch.appendChild(m));
+
+        const activeTeam = document.getElementById('pitch-team-select').value;
+        const activeFormation = document.getElementById('pitch-formation-select').value;
+        
+        if (!activeTeam || !teams[activeTeam]) return;
+
+        // Hide layout control panels if switching teams/formations to avoid broken indices
+        document.getElementById('quick-assign-panel').classList.add('hidden');
+        selectedSlotIndex = null;
+
+        const dynamicLayout = formations[activeFormation];
+        
+        dynamicLayout.forEach((slot, index) => {
+            let playerSlotDiv = document.createElement('div');
+            playerSlotDiv.className = 'pitch-player-slot';
+            playerSlotDiv.style.left = slot.x + '%';
+            playerSlotDiv.style.top = slot.y + '%';
+
+            let assignedName = teams[activeTeam].slots[index] || null;
+
+            playerSlotDiv.innerHTML = `
+                <div class="role-title">${slot.pos}</div>
+                <div class="slot-circle" id="slot-${index}" onclick="openQuickSelect('${activeTeam}', ${index}, '${slot.pos}')">
+                    ${assignedName ? assignedName.substring(0, 3).toUpperCase() : '+'}
+                </div>
+                <span class="slot-label">${assignedName ? assignedName : 'Empty'}</span>
+            `;
+            pitch.appendChild(playerSlotDiv);
+        });
+    }
+
+    // Opens a clean dropdown interface menu directly above the pitch graphic container box
+    function openQuickSelect(teamName, slotIndex, positionLabel) {
+        selectedSlotIndex = slotIndex;
+        const team = teams[teamName];
+        
+        // Remove highlit states from any other active nodes
+        document.querySelectorAll('.slot-circle').forEach(c => c.classList.remove('selected-slot'));
+        document.getElementById(`slot-${slotIndex}`).classList.add('selected-slot');
+
+        document.getElementById('selected-pos-title').innerText = positionLabel;
+        
+        const dropdown = document.getElementById('pitch-player-dropdown');
+        dropdown.innerHTML = '';
+
+        // Add default options
+        let defaultOpt = document.createElement('option');
+        defaultOpt.value = "";
+        defaultOpt.innerText = "-- Select Player --";
+        dropdown.appendChild(defaultOpt);
+
+        let benchOpt = document.createElement('option');
+        benchOpt.value = "REMOVE";
+        benchOpt.innerText = "❌ Bench / Clear Slot";
+        dropdown.appendChild(benchOpt);
+
+        // Find signed squad targets not currently placed on the field nodes
+        let availablePlayers = team.roster.filter(p => !Object.values(team.slots).includes(p.name) || p.name === team.slots[slotIndex]);
+
+        availablePlayers.forEach(p => {
+            let opt = document.createElement('option');
+            opt.value = p.name;
+            opt.innerText = `${p.name} (OVR ${p.rating})`;
+            if (p.name === team.slots[slotIndex]) opt.selected = true;
+            dropdown.appendChild(opt);
+        });
+
+        document.getElementById('quick-assign-panel').classList.remove('hidden');
+    }
+
+    function confirmQuickAssign() {
+        const activeTeam = document.getElementById('pitch-team-select').value;
+        const selectedValue = document.getElementById('pitch-player-dropdown').value;
+        
+        if (selectedSlotIndex === null) return;
+
+        if (selectedValue === "REMOVE" || selectedValue === "") {
+            delete teams[activeTeam].slots[selectedSlotIndex];
+        } else {
+            teams[activeTeam].slots[selectedSlotIndex] = selectedValue;
+        }
+
+        document.getElementById('quick-assign-panel').classList.add('hidden');
+        selectedSlotIndex = null;
+        renderPitch();
+    }
+</script>
+
+</body>
+</html>
